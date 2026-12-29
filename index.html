@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cleaner Service Thanet & Canterbury | Instant Quote, QR & Dispatch</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QRCode.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#040908',
+                            900: '#081210',
+                            800: '#0f1f1c',
+                            700: '#162d29',
+                        },
+                        emeraldLux: {
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        goldLux: {
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #040908;
+            background-image:
+                radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.14) 0%, transparent 38%),
+                radial-gradient(circle at 88% 15%, rgba(245, 158, 11, 0.10) 0%, transparent 35%),
+                radial-gradient(circle at 50% 95%, rgba(5, 150, 105, 0.10) 0%, transparent 45%);
+            color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .glass-card {
+            background: rgba(15, 31, 28, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(52, 211, 153, 0.15);
+            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+        }
+        .glass-subtle {
+            background: rgba(8, 18, 16, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .gold-border {
+            border: 1px solid rgba(251, 191, 36, 0.35);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #040908;
+            font-weight: 800;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #040908;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #162d29;
+            border-radius: 9999px;
+        }
+        #quote-qr-box img, #quote-qr-box canvas,
+        #modal-quote-qr-box img, #modal-quote-qr-box canvas,
+        #flyer-qr-box img, #flyer-qr-box canvas {
+            margin: 0 auto;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col selection:bg-emeraldLux-500 selection:text-obsidian-950">
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-40 bg-obsidian-950/85 backdrop-blur-xl border-b border-emeraldLux-500/20 shadow-lg">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emeraldLux-400 via-emeraldLux-600 to-goldLux-500 p-[1px] shadow-lg shadow-emeraldLux-500/20">
+                    <div class="w-full h-full rounded-2xl bg-obsidian-900 flex items-center justify-center">
+                        <i class="fa-solid fa-wand-magic-sparkles text-goldLux-400 text-lg"></i>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="font-black text-base sm:text-xl tracking-tight text-white leading-none">
+                        Cleaner Service <span class="text-transparent bg-clip-text bg-gradient-to-r from-emeraldLux-400 to-goldLux-400">Thanet & Canterbury</span>
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-400 font-medium mt-1" data-i18n="tagline">
+                        Luxury & Domestic Cleaning • Thanet (CT7–CT12) & Canterbury (CT1–CT4)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Controls: Share App QR, Language Switch & View Switcher -->
+            <div class="flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
+                <!-- Share App / Van QR Button -->
+                <button onclick="openFlyerQrModal()" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 gold-border text-xs font-bold text-goldLux-300 flex items-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-qrcode text-goldLux-400"></i>
+                    <span data-i18n="btn_share_qr">Share App QR</span>
+                </button>
+
+                <!-- EN / SK Language Toggle -->
+                <button onclick="toggleLanguage()" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-white/10 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-globe text-emeraldLux-400"></i>
+                    <span id="lang-indicator">EN / SK</span>
+                </button>
+
+                <!-- Main Mode Tabs -->
+                <div class="bg-obsidian-900 p-1 rounded-xl flex items-center border border-white/10 flex-1 sm:flex-initial">
+                    <button onclick="switchMode('booking')" id="tab-booking" class="tab-active flex-1 sm:flex-initial px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span data-i18n="nav_booking">Client Booking</span>
+                    </button>
+                    <button onclick="switchMode('dispatch')" id="tab-dispatch" class="flex-1 sm:flex-initial px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5 relative">
+                        <i class="fa-solid fa-truck-fast"></i>
+                        <span data-i18n="nav_dispatch">Dispatch & Team</span>
+                        <span id="new-jobs-badge" class="hidden bg-goldLux-400 text-obsidian-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: CLIENT BOOKING & INSTANT CALCULATOR                -->
+        <!-- ========================================================= -->
+        <section id="view-booking" class="space-y-6">
+
+            <!-- Live Quote Hero Banner -->
+            <div class="glass-card rounded-3xl p-5 sm:p-7 relative overflow-hidden gold-border">
+                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div class="max-w-2xl">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-goldLux-500/15 border border-goldLux-400/30 text-goldLux-300 text-xs font-bold mb-3">
+                            <i class="fa-solid fa-crown text-goldLux-400"></i>
+                            <span data-i18n="hero_badge">5-Star Insured Local Cleaners • Thanet & Canterbury</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white mb-2" data-i18n="hero_title">
+                            Instant Cleaning Quote & QR Booking
+                        </h2>
+                        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed" data-i18n="hero_subtitle">
+                            Select your area (Thanet CT7–CT12 or Canterbury CT1–CT4), service type, and bedrooms below. Your quote updates live—scan the QR code to save or book via WhatsApp!
+                        </p>
+                    </div>
+
+                    <!-- Live Price Display Box -->
+                    <div class="bg-obsidian-950/90 border border-emeraldLux-500/35 rounded-2xl p-4 sm:px-6 sm:py-4 flex items-center justify-between lg:justify-end gap-5 shrink-0 shadow-xl">
+                        <div>
+                            <div class="text-[11px] uppercase tracking-widest font-extrabold text-goldLux-400" data-i18n="live_price_lbl">Live Instant Quote</div>
+                            <div class="text-xs font-semibold text-emeraldLux-300 mt-1" id="hero-zone-label">Thanet Zone (£0 travel)</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5" id="hero-meta-label">~2.5 hrs • 1 Cleaner</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emeraldLux-400 to-goldLux-300 tracking-tight" id="hero-live-price">£55</div>
+                            <button onclick="openQuoteQrModal()" class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-obsidian-950 bg-goldLux-400 hover:bg-goldLux-300 px-3 py-1 rounded-lg transition shadow-sm">
+                                <i class="fa-solid fa-qrcode"></i>
+                                <span data-i18n="btn_quote_qr">Quote QR</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <i class="fa-solid fa-spray-can-sparkles text-emeraldLux-400/5 text-9xl absolute -right-4 -bottom-6 pointer-events-none"></i>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <!-- Left 2 Columns: Calculator Steps -->
+                <div class="lg:col-span-2 space-y-6">
+
+                    <!-- Step 1: Quick-Select Area & Postcode Validation -->
+                    <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-emeraldLux-500/20 border border-emeraldLux-400/40 text-emeraldLux-300 font-black text-sm flex items-center justify-center">1</span>
+                                <h3 class="font-bold text-base sm:text-lg text-white" data-i18n="step1_title">Select Town or Enter Postcode</h3>
+                            </div>
+                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-goldLux-500/15 text-goldLux-300 border border-goldLux-400/30">
+                                CT7–CT12 (£0) • CT1–CT4 (+£15)
+                            </span>
+                        </div>
+
+                        <!-- Quick-Select Area Buttons -->
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5" data-i18n="quick_town_lbl">Quick-Select Area:</label>
+                            <div class="flex flex-wrap gap-2" id="quick-area-buttons">
+                                <button type="button" onclick="selectQuickArea('CT9')" data-pc="CT9" class="area-btn px-3.5 py-2.5 rounded-xl border border-emeraldLux-400 bg-emeraldLux-500/20 text-white text-xs font-bold transition flex items-center gap-2">
+                                    <span>Margate (CT9)</span>
+                                    <span class="text-[10px] bg-emeraldLux-500 text-obsidian-950 font-black px-1.5 py-0.5 rounded">£0</span>
+                                </button>
+                                <button type="button" onclick="selectQuickArea('CT10')" data-pc="CT10" class="area-btn px-3.5 py-2.5 rounded-xl border border-white/10 bg-obsidian-900/80 hover:border-emeraldLux-500/40 text-slate-300 text-xs font-bold transition flex items-center gap-2">
+                                    <span>Broadstairs (CT10)</span>
+                                    <span class="text-[10px] bg-white/10 text-slate-300 px-1.5 py-0.5 rounded">£0</span>
+                                </button>
+                                <button type="button" onclick="selectQuickArea('CT11')" data-pc="CT11" class="area-btn px-3.5 py-2.5 rounded-xl border border-white/10 bg-obsidian-900/80 hover:border-emeraldLux-500/40 text-slate-300 text-xs font-bold transition flex items-center gap-2">
+                                    <span>Ramsgate (CT11)</span>
+                                    <span class="text-[10px] bg-white/10 text-slate-300 px-1.5 py-0.5 rounded">£0</span>
+                                </button>
+                                <button type="button" onclick="selectQuickArea('CT7')" data-pc="CT7" class="area-btn px-3.5 py-2.5 rounded-xl border border-white/10 bg-obsidian-900/80 hover:border-emeraldLux-500/40 text-slate-300 text-xs font-bold transition flex items-center gap-2">
+                                    <span>Westgate / Birchington (CT7–8)</span>
+                                    <span class="text-[10px] bg-white/10 text-slate-300 px-1.5 py-0.5 rounded">£0</span>
+                                </button>
+                                <button type="button" onclick="selectQuickArea('CT1')" data-pc="CT1" class="area-btn px-3.5 py-2.5 rounded-xl border border-goldLux-400/35 bg-obsidian-900/80 hover:border-goldLux-400 text-goldLux-200 text-xs font-bold transition flex items-center gap-2">
+                                    <i class="fa-solid fa-landmark text-goldLux-400"></i>
+                                    <span>Canterbury (CT1–CT4)</span>
+                                    <span class="text-[10px] bg-goldLux-400 text-obsidian-950 font-black px-1.5 py-0.5 rounded">+£15</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Postcode Input & Live Validation Pill -->
+                        <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                            <div class="relative flex-1">
+                                <i class="fa-solid fa-location-dot absolute left-3.5 top-1/2 -translate-y-1/2 text-emeraldLux-400"></i>
+                                <input type="text" id="postcode-input" value="CT9" placeholder="e.g. CT9 1AA, CT1 2AB, CT2 7PD..." oninput="validatePostcode()" class="w-full pl-10 pr-4 py-3 rounded-xl bg-obsidian-950 border border-white/15 focus:border-emeraldLux-400 focus:ring-2 focus:ring-emeraldLux-500/20 outline-none uppercase font-bold text-sm text-white placeholder-slate-500">
+                            </div>
+                            <div id="postcode-status" class="flex items-center px-4 py-3 rounded-xl bg-emeraldLux-500/15 border border-emeraldLux-400/30 text-xs font-bold text-emeraldLux-300 sm:w-72">
+                                <i class="fa-solid fa-circle-check text-emeraldLux-400 mr-2 text-sm"></i>
+                                <span>Thanet: Margate (CT9) • £0 travel</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Service Selector -->
+                    <div class="glass-card rounded-2xl p-5 sm:p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <span class="w-8 h-8 rounded-xl bg-emeraldLux-500/20 border border-emeraldLux-400/40 text-emeraldLux-300 font-black text-sm flex items-center justify-center">2</span>
+                            <h3 class="font-bold text-base sm:text-lg text-white" data-i18n="step2_title">Choose Cleaning Service</h3>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="service-cards">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Property Size & Extras (NO Carpet Cleaning) -->
+                    <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-emeraldLux-500/20 border border-emeraldLux-400/40 text-emeraldLux-300 font-black text-sm flex items-center justify-center">3</span>
+                            <h3 class="font-bold text-base sm:text-lg text-white" data-i18n="step3_title">Property Size & Extra Add-ons</h3>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5" data-i18n="prop_size_lbl">Bedrooms / Property Size</label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="size-cards">
+                                <!-- Rendered by JS -->
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5" data-i18n="addons_lbl">Optional Deep-Clean Extras</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="addon-cards">
+                                <!-- Rendered by JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Customer Details Form -->
+                    <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center gap-3 mb-1">
+                            <span class="w-8 h-8 rounded-xl bg-emeraldLux-500/20 border border-emeraldLux-400/40 text-emeraldLux-300 font-black text-sm flex items-center justify-center">4</span>
+                            <h3 class="font-bold text-base sm:text-lg text-white" data-i18n="step4_title">Your Contact & Property Details</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="lbl_name">Full Name *</label>
+                                <input type="text" id="client-name" placeholder="Sarah Jenkins" oninput="updateSummary()" class="w-full px-3.5 py-3 rounded-xl bg-obsidian-950 border border-white/15 focus:border-emeraldLux-400 outline-none text-sm text-white placeholder-slate-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="lbl_phone">UK Phone / WhatsApp *</label>
+                                <input type="tel" id="client-phone" placeholder="07700 900123" oninput="updateSummary()" class="w-full px-3.5 py-3 rounded-xl bg-obsidian-950 border border-white/15 focus:border-emeraldLux-400 outline-none text-sm text-white placeholder-slate-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="lbl_address">Street Address & Town *</label>
+                            <input type="text" id="client-address" placeholder="14 St Dunstans Street, Canterbury / Marine Terrace, Margate" oninput="updateSummary()" class="w-full px-3.5 py-3 rounded-xl bg-obsidian-950 border border-white/15 focus:border-emeraldLux-400 outline-none text-sm text-white placeholder-slate-500">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="lbl_date">Preferred Date *</label>
+                                <input type="date" id="client-date" onchange="updateSummary()" class="w-full px-3.5 py-3 rounded-xl bg-obsidian-950 border border-white/15 focus:border-emeraldLux-400 outline-none text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="lbl_time">Time Slot</label>
+                                <select id="client-time" onchange="updateSummary()" class="w-full px-3.5 py-3 rounded-xl bg-obsidian-950 border border-white/15 focus:border-emeraldLux-400 outline-none text-sm text-white">
+                                    <option value="08:30 AM">08:30 AM (Morning Start)</option>
+                                    <option value="10:00 AM" selected>10:00 AM (Mid-Morning)</option>
+                                    <option value="11:30 AM">11:30 AM (Airbnb Turnover)</option>
+                                    <option value="01:30 PM">01:30 PM (Afternoon)</option>
+                                    <option value="04:00 PM">04:00 PM (Late Afternoon)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="lbl_notes">Key Safe Code / Access Notes</label>
+                            <textarea id="client-notes" rows="2" placeholder="Key safe code #4512, parking permit info, pets..." oninput="updateSummary()" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 focus:border-emeraldLux-400 outline-none text-sm text-white placeholder-slate-500"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Sticky Quote Summary, Live QR & Booking CTAs -->
+                <div class="lg:sticky lg:top-24 glass-card gold-border rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                        <h3 class="font-extrabold text-lg text-white" data-i18n="summary_title">Instant Quote</h3>
+                        <span id="sum-zone-pill" class="text-[11px] font-black px-2.5 py-1 rounded-full bg-emeraldLux-500/20 text-emeraldLux-300 border border-emeraldLux-400/30">
+                            THANET (CT9)
+                        </span>
+                    </div>
+
+                    <!-- Price Breakdown -->
+                    <div class="space-y-2.5 text-sm">
+                        <div class="flex justify-between text-slate-300">
+                            <span id="sum-service-name">Standard Clean</span>
+                            <span class="font-bold text-white" id="sum-service-price">£55.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-300">
+                            <span id="sum-size-name">Studio / 1 Bed</span>
+                            <span class="font-bold text-white" id="sum-size-price">+£0.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-300">
+                            <span id="sum-travel-name">Thanet Zone (CT9)</span>
+                            <span class="font-bold text-emeraldLux-400" id="sum-travel-price">£0.00</span>
+                        </div>
+                        <div id="sum-addons-list" class="space-y-1.5 border-t border-dashed border-white/15 pt-2 hidden"></div>
+                        <div class="flex justify-between text-xs text-slate-400 pt-1">
+                            <span data-i18n="est_duration">Est. Duration & Team:</span>
+                            <span class="font-semibold text-slate-200" id="sum-duration">~2.5 hrs (1 Cleaner)</span>
+                        </div>
+                    </div>
+
+                    <!-- Total Estimate Box -->
+                    <div class="bg-obsidian-950 border border-goldLux-400/35 rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-goldLux-400" data-i18n="total_est">Total Estimate</p>
+                            <p class="text-[11px] text-slate-400" data-i18n="no_hidden_fees">All supplies & insurance included</p>
+                        </div>
+                        <div class="text-3xl font-black text-white tracking-tight" id="sum-total">£55.00</div>
+                    </div>
+
+                    <!-- Live Instant Quote QR Code Card -->
+                    <div class="glass-subtle rounded-2xl p-3.5 flex items-center gap-3.5">
+                        <div id="quote-qr-box" class="bg-white p-1.5 rounded-xl shrink-0 shadow-md"></div>
+                        <div class="space-y-1">
+                            <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-camera text-goldLux-400"></i>
+                                <span data-i18n="qr_card_title">Instant Quote QR</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 leading-snug" data-i18n="qr_card_desc">
+                                Scan with phone camera to open this exact £ quote in WhatsApp.
+                            </p>
+                            <button type="button" onclick="openQuoteQrModal()" class="text-[11px] font-bold text-goldLux-300 hover:underline flex items-center gap-1 pt-0.5">
+                                <i class="fa-solid fa-expand"></i>
+                                <span data-i18n="btn_enlarge_qr">Enlarge QR Code</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Booking CTA Buttons -->
+                    <div class="space-y-2.5 pt-1">
+                        <button onclick="submitBookingToDispatch()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emeraldLux-500 to-emeraldLux-600 hover:from-emeraldLux-400 hover:to-emeraldLux-500 text-obsidian-950 font-black text-sm shadow-lg shadow-emeraldLux-500/25 transition flex items-center justify-center gap-2 active:scale-[0.99]">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span data-i18n="btn_submit_dispatch">Submit to Dispatch</span>
+                        </button>
+
+                        <button onclick="openWhatsAppQuote()" class="w-full py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-obsidian-950 font-extrabold text-sm transition flex items-center justify-center gap-2 active:scale-[0.99]">
+                            <i class="fa-brands fa-whatsapp text-lg"></i>
+                            <span data-i18n="btn_wa_booking">WhatsApp Booking</span>
+                        </button>
+
+                        <button onclick="openLopayCheckout()" class="w-full py-3 px-4 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 gold-border text-goldLux-300 font-bold text-xs transition flex items-center justify-center gap-2 active:scale-[0.99]">
+                            <i class="fa-solid fa-credit-card text-goldLux-400"></i>
+                            <span data-i18n="btn_lopay">Pay £20 Deposit via Lopay</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: DISPATCH & TEAM MANAGEMENT                         -->
+        <!-- ========================================================= -->
+        <section id="view-dispatch" class="hidden space-y-6">
+
+            <!-- Financial & Team KPI Cards (65% Cleaner Payout / 35% Owner Margin) -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="glass-card p-4 rounded-2xl">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider" data-i18n="kpi_rev">Total Revenue</span>
+                        <span class="w-8 h-8 rounded-xl bg-emeraldLux-500/20 text-emeraldLux-400 flex items-center justify-center"><i class="fa-solid fa-sterling-sign"></i></span>
+                    </div>
+                    <div class="text-2xl font-black text-white" id="kpi-revenue">£0</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5" id="kpi-job-count">0 active jobs</p>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider" data-i18n="kpi_payout">Cleaner Payout (65%)</span>
+                        <span class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                    </div>
+                    <div class="text-2xl font-black text-sky-300" id="kpi-payout">£0</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5" data-i18n="kpi_wages_sub">Staff wages allocation</p>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl gold-border">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-goldLux-400 uppercase tracking-wider" data-i18n="kpi_margin">Owner Margin (35%)</span>
+                        <span class="w-8 h-8 rounded-xl bg-goldLux-500/20 text-goldLux-400 flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></span>
+                    </div>
+                    <div class="text-2xl font-black text-goldLux-300" id="kpi-margin">£0</div>
+                    <p class="text-[11px] text-emeraldLux-400 font-semibold mt-0.5" id="kpi-new-count">0 new bookings</p>
+                </div>
+
+                <div class="glass-card p-4 rounded-2xl">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider" data-i18n="kpi_team">Cleaners Ready</span>
+                        <span class="w-8 h-8 rounded-xl bg-white/10 text-white flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
+                    </div>
+                    <div class="text-2xl font-black text-white" id="kpi-cleaners">0 / 0</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5" data-i18n="kpi_ready_sub">Available for dispatch</p>
+                </div>
+            </div>
+
+            <!-- Dispatch Action Bar -->
+            <div class="glass-card p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="openModal('modal-new-job')" class="px-4 py-2.5 rounded-xl bg-emeraldLux-500 hover:bg-emeraldLux-400 text-obsidian-950 font-black text-xs sm:text-sm flex items-center gap-2 transition active:scale-95">
+                        <i class="fa-solid fa-plus"></i>
+                        <span data-i18n="btn_add_job">New Manual Job</span>
+                    </button>
+                    <button onclick="openModal('modal-add-cleaner')" class="px-4 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-white/15 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition active:scale-95">
+                        <i class="fa-solid fa-user-plus text-emeraldLux-400"></i>
+                        <span data-i18n="btn_add_cleaner">Add Cleaner</span>
+                    </button>
+                    <button onclick="openFlyerQrModal()" class="px-3.5 py-2.5 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 gold-border text-goldLux-300 font-bold text-xs sm:text-sm flex items-center gap-2 transition active:scale-95">
+                        <i class="fa-solid fa-qrcode text-goldLux-400"></i>
+                        <span data-i18n="btn_van_qr">Van & Flyer QR</span>
+                    </button>
+                </div>
+
+                <button onclick="resetDemoData()" class="px-3 py-2 rounded-xl border border-rose-500/30 hover:bg-rose-500/15 text-rose-300 font-semibold text-xs flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span data-i18n="btn_reset">Reset Demo Data</span>
+                </button>
+            </div>
+
+            <!-- Main Dispatch Grid: Jobs Board (2 Cols) + Team Roster (1 Col) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+                <!-- Jobs Board -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-black text-lg text-white flex items-center gap-2">
+                            <i class="fa-solid fa-clipboard-list text-emeraldLux-400"></i>
+                            <span data-i18n="board_title">Active Jobs & Dispatch</span>
+                        </h2>
+                        <div class="flex items-center gap-1 bg-obsidian-900 p-1 rounded-xl border border-white/10 text-xs font-bold">
+                            <button onclick="setJobFilter('ALL')" id="flt-ALL" class="px-2.5 py-1 rounded-lg bg-emeraldLux-500 text-obsidian-950">All</button>
+                            <button onclick="setJobFilter('New')" id="flt-New" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">New</button>
+                            <button onclick="setJobFilter('Dispatched')" id="flt-Dispatched" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">Dispatched</button>
+                            <button onclick="setJobFilter('Completed')" id="flt-Completed" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">Completed</button>
+                        </div>
+                    </div>
+
+                    <div id="jobs-board" class="space-y-4">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Team Roster -->
+                <div class="space-y-4">
+                    <h2 class="font-black text-lg text-white flex items-center gap-2">
+                        <i class="fa-solid fa-id-badge text-goldLux-400"></i>
+                        <span data-i18n="team_title">Thanet & Canterbury Team</span>
+                    </h2>
+                    <div id="team-roster" class="space-y-3">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-obsidian-950/90 border-t border-white/10 mt-12 py-6 px-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div class="flex items-center gap-2 font-semibold text-slate-200">
+                <i class="fa-solid fa-wand-magic-sparkles text-goldLux-400"></i>
+                <span>Cleaner Service Thanet & Canterbury © 2026 • Kent CT1–CT12</span>
+            </div>
+            <div class="flex items-center gap-4 flex-wrap justify-center">
+                <a href="https://wa.me/447578282487" target="_blank" class="font-bold text-emeraldLux-400 hover:underline flex items-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp text-sm"></i>
+                    <span>+44 7578 282487</span>
+                </a>
+                <button onclick="openFlyerQrModal()" class="font-bold text-goldLux-300 hover:underline flex items-center gap-1.5">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>Share App / Van & Flyer QR</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODALS                                                    -->
+    <!-- ========================================================= -->
+
+    <!-- Modal: Enlarged Customer Quote QR -->
+    <div id="modal-quote-qr" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="glass-card gold-border rounded-3xl max-w-sm w-full p-6 space-y-4 text-center">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black uppercase tracking-wider text-goldLux-300 bg-goldLux-500/15 border border-goldLux-400/30 px-3 py-1 rounded-full">
+                    Instant Quote QR
+                </span>
+                <button onclick="closeModal('modal-quote-qr')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div>
+                <h3 class="font-black text-xl text-white" id="mqr-service">Standard Clean</h3>
+                <p class="text-xs text-slate-400 mt-0.5" id="mqr-details">Studio / 1 Bed • THANET (CT9)</p>
+                <div class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emeraldLux-400 to-goldLux-300 mt-2" id="mqr-price">£55.00</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl inline-block mx-auto shadow-xl">
+                <div id="modal-quote-qr-box"></div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Scan with your phone camera to open this exact £ quote directly in WhatsApp.
+            </p>
+            <button onclick="openWhatsAppQuote()" class="w-full py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-obsidian-950 font-black text-sm flex items-center justify-center gap-2">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+                <span>Open WhatsApp Quote Now</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal: Share App / Van & Flyer QR -->
+    <div id="modal-flyer-qr" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="glass-card gold-border rounded-3xl max-w-sm w-full p-6 space-y-5 text-center">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black uppercase tracking-wider text-emeraldLux-300 bg-emeraldLux-500/15 border border-emeraldLux-400/30 px-3 py-1 rounded-full">
+                    Van & Flyer QR Code
+                </span>
+                <button onclick="closeModal('modal-flyer-qr')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div>
+                <h3 class="font-black text-xl text-white">Cleaner Service<br><span class="text-goldLux-400">Thanet & Canterbury</span></h3>
+                <p class="text-xs text-slate-400 mt-1">Margate • Broadstairs • Ramsgate • Canterbury</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl inline-block mx-auto shadow-xl">
+                <div id="flyer-qr-box"></div>
+            </div>
+            <p class="text-xs text-slate-300">
+                Scan for an instant £ cleaning quote & booking. Download PNG for vans, flyers & business cards.
+            </p>
+            <div class="flex gap-2">
+                <button onclick="downloadFlyerQrPng()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emeraldLux-500 to-emeraldLux-600 text-obsidian-950 font-black text-xs flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download PNG</span>
+                </button>
+                <button onclick="closeModal('modal-flyer-qr')" class="px-4 py-3 rounded-xl bg-obsidian-800 text-slate-200 font-bold text-xs">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add Cleaner -->
+    <div id="modal-add-cleaner" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 class="font-bold text-lg text-white">Add Cleaner to Team</h3>
+                <button onclick="closeModal('modal-add-cleaner')" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Full Name *</label>
+                    <input type="text" id="cl-name" placeholder="Elena Novakova" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white outline-none focus:border-emeraldLux-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">UK Mobile / WhatsApp *</label>
+                    <input type="tel" id="cl-phone" placeholder="07700 900456" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white outline-none focus:border-emeraldLux-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Specialty & Coverage</label>
+                    <input type="text" id="cl-spec" placeholder="Deep Clean & EoT (Thanet & Canterbury)" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white outline-none focus:border-emeraldLux-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Status</label>
+                    <select id="cl-status" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white outline-none">
+                        <option value="Available">Available</option>
+                        <option value="On Job">On Job</option>
+                        <option value="Off Duty">Off Duty</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-add-cleaner')" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 text-xs font-bold">Cancel</button>
+                <button onclick="addCleaner()" class="px-5 py-2.5 rounded-xl bg-emeraldLux-500 text-obsidian-950 text-xs font-black">Save Cleaner</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Manual New Job -->
+    <div id="modal-new-job" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 class="font-bold text-lg text-white">Add Manual Dispatch Job</h3>
+                <button onclick="closeModal('modal-new-job')" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Client Name *</label>
+                        <input type="text" id="mj-name" placeholder="David Miller" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Client Phone *</label>
+                        <input type="tel" id="mj-phone" placeholder="07812 345678" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Address *</label>
+                        <input type="text" id="mj-address" placeholder="18 St Dunstans St, Canterbury" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Postcode *</label>
+                        <input type="text" id="mj-postcode" placeholder="CT2 8AF" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white uppercase">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Service</label>
+                        <select id="mj-service" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white">
+                            <option value="Standard Clean">Standard Clean</option>
+                            <option value="Deep Clean">Deep Clean</option>
+                            <option value="End of Tenancy">End of Tenancy</option>
+                            <option value="Airbnb Turnover">Airbnb Turnover</option>
+                            <option value="Office Clean">Office Clean</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Size</label>
+                        <select id="mj-size" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white">
+                            <option value="Studio / 1 Bed">Studio / 1 Bed</option>
+                            <option value="2 Bed">2 Bed</option>
+                            <option value="3 Bed">3 Bed</option>
+                            <option value="4+ Bed">4+ Bed</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Date *</label>
+                        <input type="date" id="mj-date" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Time</label>
+                        <input type="text" id="mj-time" value="10:00 AM" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Price (£) *</label>
+                        <input type="number" id="mj-price" value="130" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-goldLux-300 font-bold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Key Safe / Access Notes</label>
+                    <textarea id="mj-notes" rows="2" placeholder="Key safe #1984. Visitor parking permit on hall table." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-white/15 text-sm text-white"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-new-job')" class="px-4 py-2.5 rounded-xl border border-white/15 text-slate-300 text-xs font-bold">Cancel</button>
+                <button onclick="saveManualJob()" class="px-5 py-2.5 rounded-xl bg-emeraldLux-500 text-obsidian-950 text-xs font-black">Add Job</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+    <!-- ========================================================= -->
+    <script>
+        // -------------------------------------------------------------
+        // 1. CONFIGURABLE CONSTANTS
+        // -------------------------------------------------------------
+        const OWNER_WHATSAPP = '447578282487';
+        const LOPAY_URL = 'https://pay.lopay.com';
+        const STAFF_PAYOUT_RATE = 0.65;
+// Ceny: uprav podľa seba
+        const SERVICES = [['Standard Clean',55,2.5,'Štandardné upratovanie'],['Deep Clean',130,5,'Hĺbkové upratovanie'],['End of Tenancy',180,6,'Po skončení nájmu'],['Airbnb Turnover',65,2.5,'Airbnb medzi hosťami'],['Office Clean',70,3,'Upratovanie kancelárie']];
+        const SIZES = [['Studio / 1 Bed',0,0],['2 Bed',20,0.5],['3 Bed',40,1],['4+ Bed',65,2]];
+        const ADDONS = [['Oven Clean',35,'Čistenie rúry'],['Fridge Clean',20,'Čistenie chladničky'],['Inside Windows',25,'Okná zvnútra']];
+        const TOWNS = {CT1:'Canterbury',CT2:'Canterbury',CT3:'Canterbury',CT4:'Canterbury',CT7:'Birchington',CT8:'Westgate',CT9:'Margate',CT10:'Broadstairs',CT11:'Ramsgate',CT12:'Ramsgate'};
+        const SK = {tagline:'Upratovanie domácností • Thanet (CT7–CT12) a Canterbury (CT1–CT4)',btn_share_qr:'Zdieľať QR',nav_booking:'Objednávka',nav_dispatch:'Dispečing a tím',hero_badge:'Miestni upratovači • Thanet a Canterbury',hero_title:'Okamžitá cena a objednávka cez QR',hero_subtitle:'Vyberte oblasť, službu a počet izieb. Cena sa prepočíta hneď.',live_price_lbl:'Aktuálna cena',btn_quote_qr:'QR ponuky',step1_title:'Vyberte mesto alebo zadajte PSČ',quick_town_lbl:'Rýchly výber:',step2_title:'Vyberte službu',step3_title:'Veľkosť a doplnky',prop_size_lbl:'Počet spální',addons_lbl:'Voliteľné doplnky',step4_title:'Vaše údaje',lbl_name:'Meno *',lbl_phone:'Telefón / WhatsApp *',lbl_address:'Ulica a mesto *',lbl_date:'Dátum *',lbl_time:'Čas',lbl_notes:'Kód od schránky / poznámky',summary_title:'Cenová ponuka',est_duration:'Trvanie a tím:',total_est:'Spolu',no_hidden_fees:'Vrátane prostriedkov a poistenia',qr_card_title:'QR ponuky',qr_card_desc:'Naskenovaním otvoríte ponuku vo WhatsApp.',btn_enlarge_qr:'Zväčšiť QR',btn_submit_dispatch:'Odoslať objednávku',btn_wa_booking:'Objednať cez WhatsApp',btn_lopay:'Zaplatiť zálohu £20',kpi_rev:'Tržby',kpi_payout:'Mzdy (65 %)',kpi_margin:'Marža (35 %)',kpi_team:'Voľní upratovači',kpi_wages_sub:'Na mzdy',kpi_ready_sub:'Pripravení',btn_add_job:'Nová zákazka',btn_add_cleaner:'Pridať upratovača',btn_van_qr:'QR na auto a letáky',btn_reset:'Vymazať dáta',board_title:'Zákazky',team_title:'Tím'};
+
+        const $ = id => document.getElementById(id);
+        const val = id => $(id).value.trim();
+        const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+        const money = n => '£' + Number(n).toFixed(2);
+        const load = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
+        let jobs = load('cs_jobs'), team = load('cs_team'), filter = 'ALL', lang = 'en';
+        const state = { service: 0, size: 0, addons: [] };
+        const EN = {};
+        const save = () => { try { localStorage.setItem('cs_jobs', JSON.stringify(jobs)); localStorage.setItem('cs_team', JSON.stringify(team)); } catch (e) {} };
+
+        function toast(msg) {
+            const t = document.createElement('div');
+            t.className = 'glass-card gold-border rounded-xl p-3 text-sm text-white';
+            t.textContent = msg;
+            $('toast-container').appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+        const say = (en, sk) => toast(lang === 'sk' ? sk : en);
+
+        function zone() {
+            const m = val('postcode-input').toUpperCase().match(/^CT\s?(\d.*)$/);
+            if (!m) return null;
+            const rest = m[1].replace(/\s/g, '');
+            // celé PSČ končí číslicou a dvoma písmenami
+            const d = /\d[A-Z]{2}$/.test(rest) ? rest.slice(0, -3) : rest;
+            const code = 'CT' + d;
+            if (!TOWNS[code]) return null;
+            const cant = +d <= 4;
+            return { code, town: TOWNS[code], name: cant ? 'Canterbury' : 'Thanet', fee: cant ? 15 : 0 };
+        }
+
+        function quote() {
+            const s = SERVICES[state.service], z = SIZES[state.size], area = zone();
+            const extras = state.addons.map(i => ADDONS[i]);
+            const total = s[1] + z[1] + (area ? area.fee : 0) + extras.reduce((a, x) => a + x[1], 0);
+            const hours = s[2] + z[2] + extras.length * 0.5;
+            return { s, z, area, extras, total, hours, cleaners: hours > 5 ? 2 : 1 };
+        }
+
+        function renderChoices() {
+            const card = (on, fn, title, sub) => `<button type="button" onclick="${fn}" class="p-3 rounded-xl border text-left ${on ? 'border-emeraldLux-400 bg-emeraldLux-500/20' : 'border-white/10 bg-obsidian-900/80'}"><div class="text-xs font-bold text-white">${title}</div><div class="text-[11px] text-goldLux-300 mt-1">${sub}</div></button>`;
+            const sk = lang === 'sk';
+            $('service-cards').innerHTML = SERVICES.map((s, i) => card(i === state.service, `pick('service',${i})`, sk ? s[3] : s[0], (sk ? 'od £' : 'from £') + s[1])).join('');
+            $('size-cards').innerHTML = SIZES.map((s, i) => card(i === state.size, `pick('size',${i})`, s[0], '+£' + s[1])).join('');
+            $('addon-cards').innerHTML = ADDONS.map((a, i) => card(state.addons.includes(i), `toggleAddon(${i})`, sk ? a[2] : a[0], '+£' + a[1])).join('');
+        }
+        function pick(key, i) { state[key] = i; renderChoices(); updateSummary(); }
+        function toggleAddon(i) {
+            state.addons = state.addons.includes(i) ? state.addons.filter(x => x !== i) : [...state.addons, i];
+            renderChoices(); updateSummary();
+        }
+
+        const waUrl = text => `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(text)}`;
+        function shortText() {
+            const q = quote();
+            return `Quote: ${q.s[0]}, ${q.z[0]}, ${q.area ? q.area.code : ''}${q.extras.length ? ', ' + q.extras.map(x => x[0]).join(', ') : ''}. Total GBP ${q.total}`;
+        }
+        function drawQr(id, text, size) {
+            const box = $(id); box.innerHTML = '';
+            if (window.QRCode) new QRCode(box, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.L });
+        }
+
+        function updateSummary() {
+            const q = quote(), a = q.area;
+            const meta = `~${q.hours} hrs • ${q.cleaners} Cleaner${q.cleaners > 1 ? 's' : ''}`;
+            const label = a ? `${a.name.toUpperCase()} (${a.code})` : 'OUT OF AREA';
+            $('hero-live-price').textContent = a ? '£' + q.total : '—';
+            $('hero-zone-label').textContent = a ? `${a.name} Zone (£${a.fee} travel)` : label;
+            $('hero-meta-label').textContent = meta;
+            $('sum-zone-pill').textContent = label;
+            $('sum-service-name').textContent = q.s[0];
+            $('sum-service-price').textContent = money(q.s[1]);
+            $('sum-size-name').textContent = q.z[0];
+            $('sum-size-price').textContent = '+' + money(q.z[1]);
+            $('sum-travel-name').textContent = label;
+            $('sum-travel-price').textContent = a ? money(a.fee) : '—';
+            $('sum-addons-list').classList.toggle('hidden', !q.extras.length);
+            $('sum-addons-list').innerHTML = q.extras.map(x => `<div class="flex justify-between text-slate-300"><span>${x[0]}</span><span>+${money(x[1])}</span></div>`).join('');
+            $('sum-duration').textContent = meta;
+            $('sum-total').textContent = a ? money(q.total) : '—';
+            if (a) drawQr('quote-qr-box', waUrl(shortText()), 96); else $('quote-qr-box').innerHTML = '';
+        }
+
+        function validatePostcode() {
+            const a = zone();
+            $('postcode-status').innerHTML = a ? `<span>✔ ${a.name}: ${a.town} (${a.code}) • £${a.fee} travel</span>` : '<span class="text-rose-300">✖ CT1–CT4 / CT7–CT12 only</span>';
+            document.querySelectorAll('.area-btn').forEach(b => {
+                const on = a && (b.dataset.pc === a.code || (b.dataset.pc === 'CT7' && a.code === 'CT8') || (b.dataset.pc === 'CT1' && a.name === 'Canterbury'));
+                b.classList.toggle('bg-emeraldLux-500/20', !!on);
+                b.classList.toggle('border-emeraldLux-400', !!on);
+            });
+            updateSummary();
+        }
+        function selectQuickArea(code) { $('postcode-input').value = code; validatePostcode(); }
+
+        function bookingText() {
+            const q = quote();
+            return [shortText(), 'Name: ' + val('client-name'), 'Phone: ' + val('client-phone'), 'Address: ' + val('client-address') + ', ' + val('postcode-input').toUpperCase(), 'When: ' + val('client-date') + ' ' + val('client-time'), 'Notes: ' + val('client-notes')].join('\n');
+        }
+        function checkForm() {
+            if (!zone()) { say('Postcode is outside our area.', 'PSČ je mimo oblasti.'); return false; }
+            if (['client-name', 'client-phone', 'client-address', 'client-date'].some(id => !val(id))) { say('Please fill in all * fields.', 'Vyplňte všetky polia s *.'); return false; }
+            return true;
+        }
+        function openWhatsAppQuote() { if (zone()) window.open(waUrl(shortText()), '_blank'); }
+        function submitBookingToDispatch() {
+            if (!checkForm()) return;
+            const q = quote();
+            addJob({ name: val('client-name'), phone: val('client-phone'), address: val('client-address') + ', ' + val('postcode-input').toUpperCase(), service: q.s[0], size: q.z[0], date: val('client-date'), time: val('client-time'), price: q.total, notes: val('client-notes') });
+            window.open(waUrl(bookingText()), '_blank');
+            say('Press Send in WhatsApp to finish.', 'Dokončite odoslaním správy vo WhatsApp.');
+        }
+        function openLopayCheckout() {
+            if (LOPAY_URL === 'https://pay.lopay.com') return say('Online deposit is not set up yet.', 'Platba zálohy ešte nie je nastavená.');
+            window.open(LOPAY_URL, '_blank');
+        }
+
+        function openModal(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
+        function closeModal(id) { $(id).classList.add('hidden'); $(id).classList.remove('flex'); }
+        function openQuoteQrModal() {
+            const q = quote();
+            if (!q.area) return say('Enter a valid postcode.', 'Zadajte platné PSČ.');
+            $('mqr-service').textContent = q.s[0];
+            $('mqr-details').textContent = `${q.z[0]} • ${q.area.code}`;
+            $('mqr-price').textContent = money(q.total);
+            openModal('modal-quote-qr');
+            drawQr('modal-quote-qr-box', waUrl(shortText()), 200);
+        }
+        function openFlyerQrModal() {
+            openModal('modal-flyer-qr');
+            const url = location.protocol.startsWith('http') ? location.href.split('#')[0] : waUrl('Hello, I would like a cleaning quote.');
+            drawQr('flyer-qr-box', url, 220);
+        }
+        function downloadFlyerQrPng() {
+            const c = document.querySelector('#flyer-qr-box canvas');
+            if (!c) return;
+            const out = document.createElement('canvas');
+            out.width = out.height = c.width + 40;
+            const x = out.getContext('2d');
+            x.fillStyle = '#fff'; x.fillRect(0, 0, out.width, out.height); x.drawImage(c, 20, 20);
+            const a = document.createElement('a');
+            a.href = out.toDataURL('image/png'); a.download = 'cleaner-service-qr.png'; a.click();
+        }
+
+        function addJob(j) { jobs.unshift({ ...j, id: Date.now(), status: 'New', cleaner: '' }); save(); renderDispatch(); }
+        function saveManualJob() {
+            const f = k => val('mj-' + k);
+            if (!['name', 'phone', 'address', 'postcode', 'date'].every(f) || !(+f('price') > 0)) return say('Please fill in all * fields.', 'Vyplňte všetky polia s *.');
+            addJob({ name: f('name'), phone: f('phone'), address: f('address') + ', ' + f('postcode').toUpperCase(), service: f('service'), size: f('size'), date: f('date'), time: f('time'), price: +f('price'), notes: f('notes') });
+            closeModal('modal-new-job');
+        }
+        function addCleaner() {
+            if (!val('cl-name') || !val('cl-phone')) return say('Name and phone are required.', 'Meno a telefón sú povinné.');
+            team.push({ name: val('cl-name'), phone: val('cl-phone'), spec: val('cl-spec'), status: val('cl-status') });
+            save(); renderDispatch(); closeModal('modal-add-cleaner');
+            ['cl-name', 'cl-phone', 'cl-spec'].forEach(id => $(id).value = '');
+        }
+        function setJob(id, key, value) {
+            const j = jobs.find(x => x.id === id);
+            j[key] = value;
+            if (key === 'cleaner' && value && j.status === 'New') j.status = 'Dispatched';
+            save(); renderDispatch();
+        }
+        function setCleaner(i, status) { team[i].status = status; save(); renderDispatch(); }
+        function setJobFilter(f) {
+            filter = f;
+            ['ALL', 'New', 'Dispatched', 'Completed'].forEach(k => $('flt-' + k).className = 'px-2.5 py-1 rounded-lg ' + (k === f ? 'bg-emeraldLux-500 text-obsidian-950' : 'text-slate-400'));
+            renderDispatch();
+        }
+        function renderDispatch() {
+            const sel = (fn, list, cur) => `<select onchange="${fn}" class="bg-obsidian-950 border border-white/15 rounded-lg px-2 py-1 text-xs text-white">${list.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+            const statuses = ['New', 'Dispatched', 'Completed'].map(s => [s, s]);
+            const shown = jobs.filter(j => filter === 'ALL' || j.status === filter);
+            $('jobs-board').innerHTML = shown.map(j => `<div class="glass-card rounded-2xl p-4 text-sm space-y-2"><div class="flex justify-between font-bold text-white"><span>${esc(j.name)} • ${esc(j.service)}</span><span>${money(j.price)}</span></div><div class="text-xs text-slate-300">${esc(j.date)} ${esc(j.time)} • ${esc(j.size)}<br>${esc(j.address)}<br>${esc(j.phone)}${j.notes ? '<br>' + esc(j.notes) : ''}</div><div class="flex gap-2 flex-wrap">${sel(`setJob(${j.id},'status',this.value)`, statuses, j.status)}${sel(`setJob(${j.id},'cleaner',this.value)`, [['', '— cleaner —'], ...team.map(c => [c.name, c.name])], j.cleaner)}</div></div>`).join('') || '<p class="text-sm text-slate-400">No jobs.</p>';
+            $('team-roster').innerHTML = team.map((c, i) => `<div class="glass-card rounded-2xl p-3 text-xs text-slate-300 flex justify-between gap-2"><div><b class="text-white">${esc(c.name)}</b><br>${esc(c.phone)}<br>${esc(c.spec)}</div>${sel(`setCleaner(${i},this.value)`, ['Available', 'On Job', 'Off Duty'].map(s => [s, s]), c.status)}</div>`).join('') || '<p class="text-sm text-slate-400">No cleaners yet.</p>';
+            const rev = jobs.reduce((a, j) => a + j.price, 0), fresh = jobs.filter(j => j.status === 'New').length;
+            $('kpi-revenue').textContent = money(rev);
+            $('kpi-payout').textContent = money(rev * STAFF_PAYOUT_RATE);
+            $('kpi-margin').textContent = money(rev * (1 - STAFF_PAYOUT_RATE));
+            $('kpi-job-count').textContent = jobs.filter(j => j.status !== 'Completed').length + ' active jobs';
+            $('kpi-new-count').textContent = fresh + ' new bookings';
+            $('kpi-cleaners').textContent = team.filter(c => c.status === 'Available').length + ' / ' + team.length;
+            $('new-jobs-badge').textContent = fresh;
+            $('new-jobs-badge').classList.toggle('hidden', !fresh);
+        }
+        function resetDemoData() {
+            // dvojklik namiesto potvrdzovacieho okna
+            if (!resetDemoData.armed) { resetDemoData.armed = true; setTimeout(() => resetDemoData.armed = false, 4000); return say('Tap again to delete all data.', 'Ťuknite znova na vymazanie všetkých dát.'); }
+            jobs = []; team = []; save(); renderDispatch();
+        }
+        function switchMode(mode) {
+            ['booking', 'dispatch'].forEach(m => {
+                $('view-' + m).classList.toggle('hidden', m !== mode);
+                $('tab-' + m).classList.toggle('tab-active', m === mode);
+                $('tab-' + m).classList.toggle('text-slate-300', m !== mode);
+            });
+        }
+        function toggleLanguage() {
+            lang = lang === 'en' ? 'sk' : 'en';
+            document.documentElement.lang = lang;
+            $('lang-indicator').textContent = lang.toUpperCase();
+            document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = (lang === 'sk' ? SK : EN)[el.dataset.i18n] || el.textContent);
+            renderChoices();
+        }
+
+        document.querySelectorAll('[data-i18n]').forEach(el => EN[el.dataset.i18n] = el.textContent.trim());
+        // Dispečing je viditeľný len s #team na konci adresy (skrytie, nie zabezpečenie)
+        if (location.hash !== '#team') $('tab-dispatch').classList.add('hidden');
+        window.addEventListener('hashchange', () => location.reload());
+        $('client-date').min = new Date().toLocaleDateString('en-CA');
+        renderChoices(); validatePostcode(); renderDispatch();
+    </script>
+</body>
+</html>
